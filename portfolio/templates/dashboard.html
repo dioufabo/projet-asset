@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - Asset Manager Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Tableau de Bord</h2>
+        <p class="text-muted mb-0">Vue d'ensemble de votre portefeuille</p>
+    </div>
+    <div>
+        <a href="{% url 'ajouter_investissement' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-2"></i>Ajouter un actif
+        </a>
+        <a href="{% url 'exporter_csv' %}" class="btn btn-outline-success ms-2">
+            <i class="bi bi-download me-2"></i>Télécharger CSV
+        </a>
+    </div>
+</div>
+
+<!-- ===== Cartes statistiques ===== -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card" style="background: linear-gradient(135deg, #0d6efd, #0dcaf0);">
+            <div class="stat-label"><i class="bi bi-wallet2 me-1"></i>Total Investi</div>
+            <div class="stat-value">{{ total_investi|floatformat:2 }} €</div>
+            <small>{{ nb_actifs }} actif(s) en portefeuille</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="background: linear-gradient(135deg, #198754, #20c997);">
+            <div class="stat-label"><i class="bi bi-graph-up me-1"></i>Valeur Actuelle</div>
+            <div class="stat-value">{{ total_actuel|floatformat:2 }} €</div>
+            <small>Prix marché en temps réel</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        {% if plus_value_totale >= 0 %}
+        <div class="stat-card" style="background: linear-gradient(135deg, #0f766e, #14b8a6);">
+        {% else %}
+        <div class="stat-card" style="background: linear-gradient(135deg, #991b1b, #ef4444);">
+        {% endif %}
+            <div class="stat-label"><i class="bi bi-arrow-up-right me-1"></i>Plus-Value</div>
+            <div class="stat-value">
+                {% if plus_value_totale >= 0 %}+{% endif %}{{ plus_value_totale|floatformat:2 }} €
+            </div>
+            <small>
+                {% if variation_globale >= 0 %}↑{% else %}↓{% endif %}
+                {{ variation_globale|floatformat:1 }}% de variation
+            </small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="background: linear-gradient(135deg, #7c3aed, #a78bfa);">
+            <div class="stat-label"><i class="bi bi-cash-coin me-1"></i>Revenus Dividendes</div>
+            <div class="stat-value">{{ revenus_dividendes|floatformat:2 }} €</div>
+            <small>Revenus annuels estimés</small>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Tableau des actifs (Étape 3) ===== -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center py-3">
+        <span><i class="bi bi-table me-2"></i>Mes Investissements</span>
+        <a href="{% url 'api_actifs' %}" target="_blank" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-braces me-1"></i>Voir l'API JSON
+        </a>
+    </div>
+    <div class="card-body p-0">
+        {% if investissements %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Actif</th>
+                        <th>Catégorie</th>
+                        <th class="text-end">Quantité</th>
+                        <th class="text-end">Prix Achat</th>
+                        <th class="text-end">Prix Actuel</th>
+                        <th class="text-end">Valeur Investie</th>
+                        <th class="text-end">Valeur Actuelle</th>
+                        <th class="text-center">Perf.</th>
+                        <th class="text-end">+/- Value</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in investissements %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ inv.nom }}</div>
+                            {% if inv.symbole %}
+                            <small class="text-muted badge bg-light text-secondary">{{ inv.symbole }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill" style="background:{{ inv.categorie.couleur }}20; color:{{ inv.categorie.couleur }}; border: 1px solid {{ inv.categorie.couleur }}40">
+                                {{ inv.categorie.icone }} {{ inv.categorie.nom }}
+                            </span>
+                        </td>
+                        <td class="text-end">{{ inv.quantite }}</td>
+                        <td class="text-end">{{ inv.prix_achat }} €</td>
+                        <td class="text-end">{{ inv.prix_actuel }} €</td>
+                        <td class="text-end">{{ inv.valeur_investie|floatformat:2 }} €</td>
+                        <td class="text-end fw-semibold">{{ inv.valeur_actuelle|floatformat:2 }} €</td>
+                        <td class="text-center">
+                            {# Étape 3 : Logique visuelle > +10% = ↑ vert, sinon ↓ rouge #}
+                            {% if inv.est_profitable %}
+                                <span class="arrow-up" title="Hausse de plus de 10%">↑</span>
+                            {% else %}
+                                <span class="arrow-down" title="Variation inférieure à +10%">↓</span>
+                            {% endif %}
+                            <small class="d-block text-muted">{{ inv.variation_pct|floatformat:1 }}%</small>
+                        </td>
+                        <td class="text-end">
+                            {% with pv=inv.plus_value %}
+                            <span class="badge {% if pv >= 0 %}badge-profit{% else %}badge-loss{% endif %} px-2 py-1">
+                                {% if pv >= 0 %}+{% endif %}{{ pv|floatformat:2 }} €
+                            </span>
+                            {% endwith %}
+                        </td>
+                        <td class="text-center">
+                            <a href="{% url 'modifier_investissement' inv.pk %}" class="btn btn-sm btn-outline-primary btn-action me-1">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'supprimer_investissement' inv.pk %}" class="btn btn-sm btn-outline-danger btn-action">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="5">TOTAL</td>
+                        <td class="text-end">{{ total_investi|floatformat:2 }} €</td>
+                        <td class="text-end">{{ total_actuel|floatformat:2 }} €</td>
+                        <td></td>
+                        <td class="text-end">
+                            <span class="{% if plus_value_totale >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                {% if plus_value_totale >= 0 %}+{% endif %}{{ plus_value_totale|floatformat:2 }} €
+                            </span>
+                        </td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox display-1 text-muted"></i>
+            <p class="text-muted mt-3">Aucun actif dans votre portefeuille.</p>
+            <a href="{% url 'ajouter_investissement' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-2"></i>Ajouter votre premier actif
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ===== Répartition par catégorie ===== -->
+{% if repartition %}
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header py-3">
+                <i class="bi bi-pie-chart me-2"></i>Répartition par catégorie
+            </div>
+            <div class="card-body">
+                {% for item in repartition %}
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span>{{ item.categorie.icone }} {{ item.categorie.nom }}</span>
+                    <span class="fw-semibold">{{ item.pourcentage }}%</span>
+                </div>
+                <div class="progress mb-3" style="height: 8px;">
+                    <div class="progress-bar" role="progressbar"
+                         style="width: {{ item.pourcentage }}%; background-color: {{ item.categorie.couleur }}">
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header py-3">
+                <i class="bi bi-info-circle me-2"></i>Résumé par catégorie
+            </div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Catégorie</th>
+                            <th class="text-end">Actifs</th>
+                            <th class="text-end">Valeur</th>
+                            <th class="text-end">Part</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for item in repartition %}
+                        <tr>
+                            <td>{{ item.categorie.icone }} {{ item.categorie.nom }}</td>
+                            <td class="text-end">{{ item.categorie.nb }}</td>
+                            <td class="text-end">{{ item.valeur|floatformat:0 }} €</td>
+                            <td class="text-end">
+                                <span class="badge" style="background:{{ item.categorie.couleur }}">
+                                    {{ item.pourcentage }}%
+                                </span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}Historique - Asset Manager Pro{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="fw-bold mb-0">📈 Historique de Prix</h2>
+    <p class="text-muted mb-0">Évolution du prix unitaire sur 12 mois</p>
+</div>
+
+<!-- Sélecteur d'actif -->
+<div class="card mb-4">
+    <div class="card-body py-3">
+        <div class="d-flex flex-wrap gap-2">
+            {% for inv in investissements %}
+            <a href="?actif={{ inv.pk }}"
+               class="btn btn-sm {% if actif_selectionne.pk == inv.pk %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                {{ inv.symbole|default:inv.nom }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% if actif_selectionne %}
+<!-- Résumé de l'actif -->
+<div class="row g-3 mb-4">
+    {% with vp=actif_selectionne.variation_pct %}
+    <div class="col-md-3">
+        <div class="card text-center p-3">
+            <div class="text-muted small mb-1">Prix d'achat</div>
+            <div class="fw-bold fs-5">{{ actif_selectionne.prix_achat }} €</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center p-3">
+            <div class="text-muted small mb-1">Prix actuel</div>
+            <div class="fw-bold fs-5 text-primary">{{ actif_selectionne.prix_actuel }} €</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center p-3">
+            <div class="text-muted small mb-1">Plus-value</div>
+            <div class="fw-bold fs-5 {% if actif_selectionne.plus_value >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {{ actif_selectionne.plus_value|floatformat:2 }} €
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center p-3">
+            <div class="text-muted small mb-1">Variation</div>
+            <div class="fw-bold fs-5 {% if vp >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {% if actif_selectionne.est_profitable %}↑{% else %}↓{% endif %}
+                {{ vp|floatformat:1 }}%
+            </div>
+        </div>
+    </div>
+    {% endwith %}
+</div>
+
+<!-- Graphique historique -->
+<div class="card">
+    <div class="card-header py-3">
+        <strong>{{ actif_selectionne.nom }}</strong>
+        {% if actif_selectionne.symbole %}
+        <span class="badge bg-secondary ms-2">{{ actif_selectionne.symbole }}</span>
+        {% endif %}
+        — Évolution du prix unitaire
+    </div>
+    <div class="card-body">
+        <canvas id="lineChart" style="max-height: 320px;"></canvas>
+        <div class="d-flex gap-4 mt-3 justify-content-center">
+            <span class="text-muted small">
+                <span style="display:inline-block;width:20px;height:3px;background:{{ couleur }};vertical-align:middle;"></span>
+                Prix de marché
+            </span>
+            <span class="text-muted small">
+                <span style="display:inline-block;width:20px;height:2px;border-top:2px dashed #94a3b8;vertical-align:middle;"></span>
+                Prix d'achat ({{ actif_selectionne.prix_achat }} €)
+            </span>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const historique   = {{ historique_json|safe }};
+const prixAchat    = {{ prix_achat_json|safe }};
+const couleurActif = "{{ couleur }}";
+
+const labels = historique.map(h => h.mois);
+const prix   = historique.map(h => h.prix);
+const achat  = historique.map(() => prixAchat);
+
+new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [
+            {
+                label: 'Prix de marché',
+                data: prix,
+                borderColor: couleurActif,
+                backgroundColor: couleurActif + '18',
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 5,
+                pointBackgroundColor: couleurActif,
+                pointHoverRadius: 7,
+            },
+            {
+                label: "Prix d'achat",
+                data: achat,
+                borderColor: '#94a3b8',
+                borderWidth: 1.5,
+                borderDash: [6, 4],
+                fill: false,
+                tension: 0,
+                pointRadius: 0,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    label: ctx => ` ${ctx.dataset.label} : ${ctx.raw.toLocaleString('fr-FR')} €`
+                }
+            }
+        },
+        scales: {
+            y: {
+                ticks: { callback: v => v.toLocaleString('fr-FR') + ' €' },
+                grid: { color: '#f1f5f9' }
+            },
+            x: { grid: { display: false } }
+        }
+    }
+});
+</script>
+{% endblock %}

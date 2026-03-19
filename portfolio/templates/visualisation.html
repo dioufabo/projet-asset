@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}Graphiques - Asset Manager Pro{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">📊 Graphiques</h2>
+        <p class="text-muted mb-0">Répartition et performance de votre portefeuille</p>
+    </div>
+    <a href="{% url 'generer_pdf' %}" class="btn btn-danger">
+        <i class="bi bi-file-earmark-pdf me-2"></i>Télécharger Rapport PDF
+    </a>
+</div>
+
+<!-- Ligne 1 : Camembert + Barres -->
+<div class="row g-4 mb-4">
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header py-3"> Répartition par catégorie</div>
+            <div class="card-body d-flex flex-column align-items-center">
+                <canvas id="pieChart" style="max-height: 260px;"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card h-100">
+            <div class="card-header py-3">
+                📈 Performance par actif (%)
+                <small class="text-muted ms-2">↑ vert = +10% | ↓ rouge = inférieur</small>
+            </div>
+            <div class="card-body">
+                <canvas id="barChart" style="max-height: 260px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ligne 2 : Courbe évolution annuelle -->
+<div class="card mb-4">
+    <div class="card-header py-3">📅 Évolution annuelle du patrimoine</div>
+    <div class="card-body">
+        <canvas id="lineChart" style="max-height: 260px;"></canvas>
+    </div>
+</div>
+
+<!-- Ligne 3 : Tableau répartition -->
+<div class="card">
+    <div class="card-header py-3">ℹ️ Détail par catégorie</div>
+    <div class="card-body p-0">
+        <table class="table mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Catégorie</th>
+                    <th class="text-end">Nb actifs</th>
+                    <th class="text-end">Valeur actuelle</th>
+                    <th class="text-end">Part du portefeuille</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for item in repartition %}
+                <tr>
+                    <td>{{ item.categorie.icone }} <strong>{{ item.categorie.nom }}</strong></td>
+                    <td class="text-end">{{ item.categorie.nb }}</td>
+                    <td class="text-end">{{ item.valeur|floatformat:2 }} €</td>
+                    <td class="text-end">
+                        <div class="d-flex align-items-center justify-content-end gap-2">
+                            <div class="progress flex-grow-1" style="height:8px; max-width:120px;">
+                                <div class="progress-bar" style="width:{{ item.pourcentage }}%; background:{{ item.categorie.couleur }};"></div>
+                            </div>
+                            <strong>{{ item.pourcentage }}%</strong>
+                        </div>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">Aucun actif.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const pieLabels  = {{ pie_labels|safe }};
+const pieValues  = {{ pie_values|safe }};
+const barLabels  = {{ bar_labels|safe }};
+const barValues  = {{ bar_values|safe }};
+const barColors  = {{ bar_colors|safe }};
+const moisLabels = {{ courbe_mois|safe }};
+const courbeVal  = {{ courbe_valeurs|safe }};
+const courbeInv  = {{ courbe_investis|safe }};
+
+// Palette garantissant une couleur distincte par tranche,
+// indépendamment des couleurs stockées en base de données.
+const PALETTE = [
+    '#3b82f6', // bleu
+    '#f59e0b', // orange
+    '#10b981', // vert
+    '#ef4444', // rouge
+    '#8b5cf6', // violet
+    '#06b6d4', // cyan
+    '#f97316', // orange foncé
+    '#84cc16', // vert lime
+    '#ec4899', // rose
+    '#6366f1', // indigo
+];
+const pieColors = pieLabels.map((_, i) => PALETTE[i % PALETTE.length]);
+
+new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: { labels: pieLabels, datasets: [{ data: pieValues, backgroundColor: pieColors, borderWidth: 3, borderColor: '#fff', hoverOffset: 8 }] },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { padding: 15, font: { size: 12 } } }, tooltip: { callbacks: { label: ctx => ` ${ctx.label} : ${ctx.raw.toLocaleString('fr-FR')} €` } } } }
+});
+
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: { labels: barLabels, datasets: [{ label: 'Variation (%)', data: barValues, backgroundColor: barColors, borderRadius: 6, borderSkipped: false }] },
+    options: { responsive: true, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw > 0 ? '+' : ''}${ctx.raw}%` } } }, scales: { y: { ticks: { callback: v => v + '%' }, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } }
+});
+
+new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+        labels: moisLabels,
+        datasets: [
+            { label: 'Valeur actuelle', data: courbeVal, borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,0.08)', borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: '#0d6efd' },
+            { label: 'Capital investi', data: courbeInv, borderColor: '#94a3b8', borderWidth: 1.5, borderDash: [6,4], fill: false, tension: 0, pointRadius: 0 }
+        ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { padding: 15 } }, tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label} : ${ctx.raw.toLocaleString('fr-FR')} €` } } }, scales: { y: { ticks: { callback: v => (v/1000).toFixed(0) + ' k€' }, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } }
+});
+</script>
+{% endblock %}

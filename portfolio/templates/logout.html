@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Déconnexion - Asset Manager Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Redirection automatique après 3 secondes -->
+    <meta http-equiv="refresh" content="3;url=/login/">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+            min-height: 100vh;
+        }
+        .logout-card {
+            width: 420px;
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 25px 60px rgba(0,0,0,.4);
+        }
+        .countdown {
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            border: 3px solid #e2e8f0;
+            border-top-color: #0d6efd;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="d-flex align-items-center justify-content-center">
+    <div class="card logout-card">
+        <div class="card-body p-5 text-center">
+
+            <div style="font-size:3rem; line-height:1;">👋</div>
+            <h3 class="fw-bold mt-3 mb-1">À bientôt !</h3>
+            <p class="text-muted mb-4">Vous avez été déconnecté de Asset Manager Pro.</p>
+
+            <div class="countdown mb-4"></div>
+            <p class="text-muted small mb-4">Redirection vers la page de connexion...</p>
+
+            <a href="/login/" class="btn btn-primary btn-lg w-100">
+                Se reconnecter maintenant →
+            </a>
+
+        </div>
+    </div>
+</body>
+</html>

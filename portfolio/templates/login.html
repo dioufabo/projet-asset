@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - Asset Manager Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%); min-height: 100vh; }
+    </style>
+</head>
+<body class="d-flex align-items-center justify-content-center">
+    <div class="card shadow-lg" style="width: 420px; border-radius: 16px;">
+        <div class="card-body p-5">
+            <div class="text-center mb-4">
+                <div style="font-size: 3rem;"><img src="{% static 'portfolio/images/manager.jpg' %}" 
+             alt="Logo" 
+             style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;"></div>
+                <h3 class="fw-bold mt-2">Asset Manager Pro</h3>
+                <p class="text-muted">Gérez votre portefeuille financier</p>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Identifiant</label>
+                    <input type="text" name="username" class="form-control form-control-lg" autofocus>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Mot de passe</label>
+                    <input type="password" name="password" class="form-control form-control-lg">
+                </div>
+                {% if form.errors %}
+                    <div class="alert alert-danger">Identifiants incorrects. Réessayez.</div>
+                {% endif %}
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                    Se connecter →
+                </button>
+            </form>
+            <p class="text-center text-muted mt-3 small">
+                Utilisez les identifiants créés avec <code>createsuperuser</code>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}Performance - Asset Manager Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0"> Performance & Classement</h2>
+        <p class="text-muted mb-0">Vos actifs classés du meilleur au moins bon</p>
+    </div>
+    <a href="{% url 'generer_pdf' %}" class="btn btn-danger">
+        <i class="bi bi-file-earmark-pdf me-2"></i>Rapport PDF
+    </a>
+</div>
+
+<!-- Résumé global -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card" style="background: linear-gradient(135deg,#0d6efd,#0dcaf0);">
+            <div class="stat-label">Capital investi</div>
+            <div class="stat-value">{{ total_investi|floatformat:2 }} €</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card" style="background: linear-gradient(135deg,#198754,#20c997);">
+            <div class="stat-label">Valeur actuelle</div>
+            <div class="stat-value">{{ total_actuel|floatformat:2 }} €</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card" style="background: {% if plus_value >= 0 %}linear-gradient(135deg,#0f766e,#14b8a6){% else %}linear-gradient(135deg,#991b1b,#ef4444){% endif %};">
+            <div class="stat-label">Plus-value totale</div>
+            <div class="stat-value">{% if plus_value >= 0 %}+{% endif %}{{ plus_value|floatformat:2 }} €</div>
+        </div>
+    </div>
+</div>
+
+<!-- Classement -->
+<div class="card">
+    <div class="card-header py-3">🏅 Classement des actifs par performance</div>
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:50px">Rang</th>
+                    <th>Actif</th>
+                    <th>Catégorie</th>
+                    <th class="text-end">Prix Achat</th>
+                    <th class="text-end">Prix Actuel</th>
+                    <th class="text-end">Valeur</th>
+                    <th class="text-center">Perf.</th>
+                    <th class="text-end">+/- Value</th>
+                    <th class="text-end">Dividendes/an</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for inv in investissements %}
+            <tr>
+                <td class="text-center fw-bold">
+                    {% if forloop.counter == 1 %}🥇
+                    {% elif forloop.counter == 2 %}🥈
+                    {% elif forloop.counter == 3 %}🥉
+                    {% else %}#{{ forloop.counter }}
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="fw-semibold">{{ inv.nom }}</div>
+                    {% if inv.symbole %}
+                    <small class="badge bg-light text-secondary">{{ inv.symbole }}</small>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge rounded-pill"
+                          style="background:{{ inv.categorie.couleur }}25;
+                                 color:{{ inv.categorie.couleur }};
+                                 border:1px solid {{ inv.categorie.couleur }}50;">
+                        {{ inv.categorie.icone }} {{ inv.categorie.nom }}
+                    </span>
+                </td>
+                <td class="text-end">{{ inv.prix_achat }} €</td>
+                <td class="text-end">{{ inv.prix_actuel }} €</td>
+                <td class="text-end fw-semibold">{{ inv.valeur_actuelle|floatformat:2 }} €</td>
+                <td class="text-center">
+                    {% if inv.est_profitable %}
+                        <span class="arrow-up" title="Hausse > 10%">↑</span>
+                    {% else %}
+                        <span class="arrow-down" title="Variation ≤ 10%">↓</span>
+                    {% endif %}
+                    <div class="small text-muted">{{ inv.variation_pct|floatformat:1 }}%</div>
+                </td>
+                <td class="text-end">
+                    {% with pv=inv.plus_value %}
+                    <span class="badge {% if pv >= 0 %}badge-profit{% else %}badge-loss{% endif %} px-2 py-1">
+                        {% if pv >= 0 %}+{% endif %}{{ pv|floatformat:2 }} €
+                    </span>
+                    {% endwith %}
+                </td>
+                <td class="text-end text-purple">
+                    {{ inv.revenu_dividendes|floatformat:2 }} €
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="9" class="text-center text-muted py-5">
+                    Aucun actif dans le portefeuille.
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

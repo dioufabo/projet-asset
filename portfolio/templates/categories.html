@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Catégories - Asset Manager Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">Gérer les Catégories</h2>
+</div>
+<div class="row g-4">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header py-3"><i class="bi bi-tags me-2"></i>Catégories existantes</div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead class="table-light">
+                        <tr><th>Icône</th><th>Nom</th><th>Nb actifs</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for cat in categories %}
+                        <tr>
+                            <td><span style="font-size:1.5rem">{{ cat.icone }}</span></td>
+                            <td>
+                                <span class="fw-semibold">{{ cat.nom }}</span>
+                                <span class="ms-2 badge rounded-pill" style="background: {{ cat.couleur }}">●</span>
+                            </td>
+                            <td><span class="badge bg-secondary">{{ cat.nb }}</span></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="text-center text-muted py-4">Aucune catégorie créée.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header py-3"><i class="bi bi-plus-circle me-2"></i>Nouvelle catégorie</div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-plus-lg me-2"></i>Créer
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
